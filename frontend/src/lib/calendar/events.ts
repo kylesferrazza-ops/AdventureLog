@@ -482,14 +482,17 @@ function itineraryEvent(
 	if (type === 'transportation' && (obj as Transportation).date) return null;
 
 	// Stays and journeys are day-long; a planned time belongs to stops, notes and checklists.
-	const timed =
-		Boolean(item.start_time && item.start_datetime) &&
-		type !== 'lodging' &&
-		type !== 'transportation';
+	// The time is the placement's own, on the day it is planned: `start_datetime` comes from the
+	// linked record, which a place never has, so it cannot tell when a stop is planned.
+	const planned =
+		type !== 'lodging' && type !== 'transportation'
+			? plannedTimes(range.start, item.start_time, item.end_time)
+			: null;
+	const timed = planned !== null;
 	const timezone = item.timezone || collection.timezone;
 	const times = buildEventTimes({
-		start: timed ? item.start_datetime : range.start,
-		end: timed ? item.end_datetime || item.start_datetime : range.end,
+		start: planned ? planned.start : range.start,
+		end: planned ? planned.end : range.end,
 		timezone: timed ? timezone : null,
 		mode,
 		allDay: !timed,
@@ -585,6 +588,24 @@ function itineraryEvent(
 		default:
 			return null;
 	}
+}
+
+/** A placement's planned time on its day, as local ISO date-times; an end before the start is the next day. */
+function plannedTimes(
+	date: string,
+	startTime: string | null | undefined,
+	endTime: string | null | undefined
+): { start: string; end: string } | null {
+	const start = normalizeTime(startTime);
+	if (!start) return null;
+	const end = normalizeTime(endTime) || start;
+	const endDate = end < start ? DateTime.fromISO(date).plus({ days: 1 }).toISODate() || date : date;
+	return { start: `${date}T${start}`, end: `${endDate}T${end}` };
+}
+
+function normalizeTime(value: string | null | undefined): string | null {
+	const match = /^(\d{2}):(\d{2})(?::(\d{2}))?/.exec(value || '');
+	return match ? `${match[1]}:${match[2]}:${match[3] || '00'}` : null;
 }
 
 export function formatCalendarRange(start: Date, end: Date): { start: string; end: string } {
