@@ -98,9 +98,7 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 				placement('p1', 'location', 'loc-temple', '2026-11-11', {
 					start_time: '09:00:00',
 					end_time: '11:30:00',
-					timezone: 'Asia/Tokyo',
-					start_datetime: '2026-11-11T09:00:00+09:00',
-					end_datetime: '2026-11-11T11:30:00+09:00'
+					timezone: 'Asia/Tokyo'
 				})
 			])
 		);
@@ -108,6 +106,58 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 		expect(stop.extendedProps.isAllDay).toBe(false);
 		expect(stop.start).toBe('2026-11-11T09:00:00.000+09:00');
 		expect(stop.end).toBe('2026-11-11T11:30:00.000+09:00');
+	});
+
+	it('uses the collection timezone when the stop has none', () => {
+		const events = build(
+			trip([
+				placement('p1', 'location', 'loc-temple', '2026-11-11', {
+					start_time: '19:30',
+					end_time: '21:30'
+				})
+			])
+		);
+		const stop = events.find((event) => event.id === 'stop-p1')!;
+		expect(stop.extendedProps.isAllDay).toBe(false);
+		expect(stop.start).toBe('2026-11-11T19:30:00.000+09:00');
+		expect(stop.end).toBe('2026-11-11T21:30:00.000+09:00');
+	});
+
+	it('ends a stop that runs past midnight on the next day', () => {
+		const events = build(
+			trip([
+				placement('p1', 'location', 'loc-temple', '2026-11-11', {
+					start_time: '22:00:00',
+					end_time: '01:00:00'
+				})
+			])
+		);
+		const stop = events.find((event) => event.id === 'stop-p1')!;
+		expect(stop.start).toBe('2026-11-11T22:00:00.000+09:00');
+		expect(stop.end).toBe('2026-11-12T01:00:00.000+09:00');
+	});
+
+	it('shows a stop with a start and no end at its start time', () => {
+		const events = build(
+			trip([placement('p1', 'location', 'loc-temple', '2026-11-11', { start_time: '08:15:00' })])
+		);
+		const stop = events.find((event) => event.id === 'stop-p1')!;
+		expect(stop.extendedProps.isAllDay).toBe(false);
+		expect(stop.start).toBe('2026-11-11T08:15:00.000+09:00');
+	});
+
+	it('uses the planned time for a timed note on its day', () => {
+		const events = build(
+			trip([
+				placement('p3', 'note', 'note-1', '2026-11-10', {
+					start_time: '07:00:00',
+					start_datetime: '2026-11-10'
+				})
+			])
+		);
+		const note = events.find((event) => event.id === 'note-p3')!;
+		expect(note.extendedProps.isAllDay).toBe(false);
+		expect(note.start).toBe('2026-11-10T07:00:00.000+09:00');
 	});
 
 	it('does not repeat a stop that already has a visit on that day', () => {
