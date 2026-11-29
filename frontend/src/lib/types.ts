@@ -843,6 +843,7 @@ export type Pin = {
 	longitude: string;
 	is_visited?: boolean;
 	category: Category | null;
+	tags?: string[] | null;
 };
 
 export type Recommendation = {

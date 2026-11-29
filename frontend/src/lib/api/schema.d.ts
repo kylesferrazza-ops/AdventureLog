@@ -2290,7 +2290,7 @@ export interface paths {
         /**
          * List your locations
          * @description The places you own, a page at a time, in a light form (no trails, files or GPS
-         *     tracks). Filter by category, visited status and whether they are in a collection.
+         *     tracks). Filter by category, tag, visited status and whether they are in a collection.
          *     Places in collections shared with you are listed with the collection.
          */
         get: operations["locations_list"];
@@ -2475,8 +2475,8 @@ export interface paths {
         };
         /**
          * List map pins
-         * @description Every location you own with just what a map needs: name, coordinates, category and
-         *     whether you have visited it.
+         * @description Every location you own with just what a map needs: name, coordinates, category, tags
+         *     and whether you have visited it.
          */
         get: operations["locations_pins"];
         put?: never;
@@ -5788,6 +5788,7 @@ export interface components {
             longitude?: number | null;
             readonly is_visited: boolean;
             readonly category: components["schemas"]["Category"];
+            readonly tags: string[] | null;
         };
         /**
          * @description * `default` - Default
@@ -15777,6 +15778,8 @@ export interface operations {
                  *     * `-rating` - -rating
                  */
                 ordering?: "name" | "-name" | "updated_at" | "-updated_at" | "date" | "-date" | "rating" | "-rating";
+                /** @description Comma-separated tags. Places with any of them. All places by default. */
+                tags?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
                 /** @description Number of results to return per page. */

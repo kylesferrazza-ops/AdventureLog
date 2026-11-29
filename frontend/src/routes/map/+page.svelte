@@ -72,8 +72,11 @@
 	} from '#lib/map/imagePins.js';
 	import MapFloatingControls from '#lib/components/map/MapFloatingControls.svelte';
 	import CategoryFilterDropdown from '#lib/components/CategoryFilterDropdown.svelte';
+	import TagFilterDropdown from '#lib/components/TagFilterDropdown.svelte';
+	import { matchesAnyTag, parseTagList } from '#lib/tags.js';
 	import Compass from '~icons/mdi/compass';
 	import Tag from '~icons/mdi/tag';
+	import TagMultiple from '~icons/mdi/tag-multiple';
 	import ChevronLeft from '~icons/mdi/chevron-left';
 	import ChevronRight from '~icons/mdi/chevron-right';
 
@@ -170,6 +173,7 @@
 	let showVisited = $state(true);
 	let showPlanned = $state(true);
 	let typeString = $state('');
+	let tagString = $state('');
 	let searchMode: MapSearchMode = $state('my');
 	let searchQuery = $state('');
 	let selected = $state<MapSelection | null>(null);
@@ -840,7 +844,8 @@
 				latitude: created.latitude?.toString() || '',
 				longitude: created.longitude?.toString() || '',
 				is_visited: created.is_visited,
-				category: created.category
+				category: created.category,
+				tags: created.tags
 			};
 			pins = [newPin, ...pins];
 			locationCache.set(created.id, created);
@@ -862,7 +867,8 @@
 			latitude: location.latitude?.toString() || '',
 			longitude: location.longitude?.toString() || '',
 			is_visited: location.is_visited,
-			category: location.category
+			category: location.category,
+			tags: location.tags
 		};
 		pins = [...pins, newPin];
 		locationCache.set(location.id, location);
@@ -985,7 +991,8 @@
 				latitude: locationBeingUpdated.latitude?.toString() || '',
 				longitude: locationBeingUpdated.longitude?.toString() || '',
 				is_visited: locationBeingUpdated.is_visited,
-				category: locationBeingUpdated.category
+				category: locationBeingUpdated.category,
+				tags: locationBeingUpdated.tags
 			};
 			if (index !== -1) {
 				pins[index] = pinData;
@@ -1003,6 +1010,7 @@
 	let categoryFilterNames = $derived(
 		typeString ? typeString.split(',').filter((item) => item !== '') : []
 	);
+	let tagFilterNames = $derived(parseTagList(tagString));
 	let isMetric = $derived(data.user?.measurement_system !== 'imperial');
 	let recRadiusOptions = $derived(nearbyRadiusOptions(isMetric));
 	$effect(() => {
@@ -1022,6 +1030,7 @@
 				const categoryName = pin.category?.name;
 				if (!categoryName || !categoryFilterNames.includes(categoryName)) return false;
 			}
+			if (!matchesAnyTag(pin.tags, tagFilterNames)) return false;
 			if (!query) return true;
 
 			return (
@@ -1589,6 +1598,14 @@
 									{$t('adventures.categories')}
 								</h3>
 								<CategoryFilterDropdown bind:types={typeString} />
+							</div>
+
+							<div class="card bg-base-200/50 p-4">
+								<h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+									<TagMultiple class="w-5 h-5" />
+									{$t('adventures.tags')}
+								</h3>
+								<TagFilterDropdown bind:tags={tagString} />
 							</div>
 
 							<div class="card bg-base-200/50 p-4">

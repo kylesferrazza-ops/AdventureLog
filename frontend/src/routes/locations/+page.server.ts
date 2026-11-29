@@ -6,6 +6,7 @@ import type { Location } from '#lib/types.js';
 
 import type { Actions } from '@sveltejs/kit';
 import { backendApiUrl, fetchCSRFToken } from '#lib/index.server.js';
+import { parseTagList } from '#lib/tags.js';
 
 const serverEndpoint = PUBLIC_SERVER_URL || 'http://localhost:8000';
 
@@ -35,6 +36,7 @@ export const load = (async (event) => {
 		const order_direction = event.url.searchParams.get('order_direction') || 'asc';
 		const page = event.url.searchParams.get('page') || '1';
 		const is_visited = event.url.searchParams.get('is_visited') || 'all';
+		const tags = parseTagList(event.url.searchParams.get('tags'));
 
 		// The page keeps its own URL parameters; the API takes `ordering` and plain filters.
 		// On this page `asc` for updated_at has always meant newest first.
@@ -42,6 +44,7 @@ export const load = (async (event) => {
 			order_by === 'updated_at' ? order_direction !== 'desc' : order_direction === 'desc';
 		const params = new URLSearchParams({ ordering: `${descending ? '-' : ''}${order_by}`, page });
 		if (typeString !== 'all') params.set('category', typeString);
+		if (tags.length > 0) params.set('tags', tags.join(','));
 		if (is_visited === 'true' || is_visited === 'false') params.set('is_visited', is_visited);
 		if (include_collections === 'false') params.set('in_collection', 'false');
 

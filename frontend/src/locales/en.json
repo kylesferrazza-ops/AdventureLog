@@ -199,6 +199,7 @@
 		"name": "Name",
 		"date": "Date",
 		"tags": "Tags",
+		"no_tags_found": "No tags found.",
 		"add_a_tag": "Add a tag",
 		"date_constrain": "Constrain to collection dates",
 		"rating": "Rating",

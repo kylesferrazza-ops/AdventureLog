@@ -156,7 +156,7 @@ class LocationViewSet(ConditionalWritesMixin, ClientIdsMixin, PaginatedResponseM
         List your locations
 
         The places you own, a page at a time, in a light form (no trails, files or GPS
-        tracks). Filter by category, visited status and whether they are in a collection.
+        tracks). Filter by category, tag, visited status and whether they are in a collection.
         Places in collections shared with you are listed with the collection.
         """
         params = validated(LocationListQuerySerializer, request.query_params)
@@ -170,6 +170,9 @@ class LocationViewSet(ConditionalWritesMixin, ClientIdsMixin, PaginatedResponseM
         if params.get('category'):
             names = [name.strip() for name in params['category'].split(',') if name.strip()]
             queryset = queryset.filter(category__name__in=names, category__user=request.user)
+        if params.get('tags'):
+            tags = [tag.strip() for tag in params['tags'].split(',') if tag.strip()]
+            queryset = queryset.filter(tags__overlap=tags)
         if params['is_visited'] is not None:
             queryset = queryset.filter(annotated_is_visited=params['is_visited'])
         if params['in_collection'] is not None:
@@ -386,8 +389,8 @@ class LocationViewSet(ConditionalWritesMixin, ClientIdsMixin, PaginatedResponseM
         """
         List map pins
 
-        Every location you own with just what a map needs: name, coordinates, category and
-        whether you have visited it.
+        Every location you own with just what a map needs: name, coordinates, category, tags
+        and whether you have visited it.
         """
         locations = Location.objects.filter(user=request.user).select_related('category__user').prefetch_related('visits')
         return Response(MapPinSerializer(locations, many=True, context={'request': request}).data)

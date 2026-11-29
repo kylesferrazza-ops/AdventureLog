@@ -5,6 +5,7 @@
 	import LocationCard from '#lib/components/cards/LocationCard.svelte';
 	import CategoryFilterDropdown from '#lib/components/CategoryFilterDropdown.svelte';
 	import CategoryModal from '#lib/components/CategoryModal.svelte';
+	import TagFilterDropdown from '#lib/components/TagFilterDropdown.svelte';
 	import { createEmptyLocation } from '#lib/location-draft.js';
 	import type { Location } from '#lib/types.js';
 	import { t } from 'svelte-i18n';
@@ -15,6 +16,7 @@
 	import Eye from '~icons/mdi/eye';
 	import Calendar from '~icons/mdi/calendar';
 	import Tag from '~icons/mdi/tag';
+	import TagMultiple from '~icons/mdi/tag-multiple';
 	import Compass from '~icons/mdi/compass';
 	import NewLocationModal from '#lib/components/locations/LocationModal.svelte';
 
@@ -34,6 +36,7 @@
 		adventures = [...(data?.props?.adventures ?? [])];
 	});
 	let categoryTypes = $derived(page.url.searchParams.get('types') ?? '');
+	let tagFilter = $derived(page.url.searchParams.get('tags') ?? '');
 	let orderBy = $derived(page.url.searchParams.get('order_by') || 'updated_at');
 	let orderDirection = $derived(page.url.searchParams.get('order_direction') || 'asc');
 	let isVisitedFilter = $derived(page.url.searchParams.get('is_visited') || 'all');
@@ -83,6 +86,7 @@
 
 	type LocationFilterOverrides = {
 		types?: string;
+		tags?: string;
 		is_visited?: string;
 		order_by?: string;
 		order_direction?: string;
@@ -93,6 +97,8 @@
 		const url = new URL(page.url.href);
 		const types =
 			overrides.types !== undefined ? overrides.types : (url.searchParams.get('types') ?? '');
+		const tags =
+			overrides.tags !== undefined ? overrides.tags : (url.searchParams.get('tags') ?? '');
 		const nextIsVisited = overrides.is_visited ?? url.searchParams.get('is_visited') ?? 'all';
 		const nextOrderBy = overrides.order_by ?? url.searchParams.get('order_by') ?? 'updated_at';
 		const nextOrderDirection =
@@ -106,6 +112,11 @@
 			url.searchParams.set('types', types);
 		} else {
 			url.searchParams.delete('types');
+		}
+		if (tags) {
+			url.searchParams.set('tags', tags);
+		} else {
+			url.searchParams.delete('tags');
 		}
 
 		url.searchParams.set('is_visited', nextIsVisited);
@@ -125,6 +136,10 @@
 
 	async function onCategoryChange(event: CustomEvent<{ types: string }>) {
 		await applyLocationFilters({ types: event.detail.types });
+	}
+
+	async function onTagChange(tags: string) {
+		await applyLocationFilters({ tags });
 	}
 
 	async function updateVisitedFilter(value: string) {
@@ -381,6 +396,14 @@
 								<Tag class="w-4 h-4" />
 								{$t('categories.manage_categories')}
 							</button>
+						</div>
+
+						<div class="card bg-base-200/50 p-4 mb-4">
+							<h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+								<TagMultiple class="w-5 h-5" />
+								{$t('adventures.tags')}
+							</h3>
+							<TagFilterDropdown tags={tagFilter} onchange={onTagChange} />
 						</div>
 
 						<div class="card bg-base-200/50 p-4 mb-4">

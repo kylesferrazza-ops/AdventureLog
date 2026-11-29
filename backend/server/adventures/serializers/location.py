@@ -391,8 +391,8 @@ class MapPinSerializer(CoordinateSerializerMixin, serializers.ModelSerializer):
     
     class Meta:
         model = Location
-        fields = ['id', 'name', 'latitude', 'longitude', 'is_visited', 'category']
-        read_only_fields = ['id', 'name', 'latitude', 'longitude', 'is_visited', 'category']
+        fields = ['id', 'name', 'latitude', 'longitude', 'is_visited', 'category', 'tags']
+        read_only_fields = ['id', 'name', 'latitude', 'longitude', 'is_visited', 'category', 'tags']
     
     @extend_schema_field(serializers.BooleanField())
     def get_is_visited(self, obj):
@@ -407,6 +407,9 @@ LOCATION_ORDERING = ['name', '-name', 'updated_at', '-updated_at', 'date', '-dat
 class LocationListQuerySerializer(serializers.Serializer):
     category = serializers.CharField(
         required=False, help_text='Comma-separated category names. All categories by default.'
+    )
+    tags = serializers.CharField(
+        required=False, help_text='Comma-separated tags. Places with any of them. All places by default.'
     )
     is_visited = serializers.BooleanField(
         required=False, allow_null=True, default=None,
