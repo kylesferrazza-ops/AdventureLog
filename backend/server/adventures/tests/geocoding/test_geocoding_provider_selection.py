@@ -70,6 +70,7 @@ class ProviderSelectionTests(SimpleTestCase):
         self.assertIsNone(selection.error)
         self.assertEqual(selection.provider_used, "osm")
         self.assertTrue(selection.results)
+        self.assertEqual(selection.warning, "Google unavailable; these are OpenStreetMap results")
 
     @override_settings(GOOGLE_MAPS_API_KEY="test-key")
     @patch("adventures.services.places.search.osm_search")

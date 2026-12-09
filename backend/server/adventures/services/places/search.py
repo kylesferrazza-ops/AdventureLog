@@ -62,6 +62,7 @@ class ProviderSearchResult:
     providers_attempted: List[str] = field(default_factory=list)
     results: List[Dict[str, Any]] = field(default_factory=list)
     error: Optional[str] = None
+    warning: Optional[str] = None
 
 
 def _safe_float(value: Any) -> Optional[float]:
@@ -356,8 +357,13 @@ def search_places(
             error=error_message,
         )
 
+    warning = None
+    if google_error and provider_used == "osm":
+        warning = f"{google_error}; these are OpenStreetMap results"
+
     return ProviderSearchResult(
         provider_used=provider_used,
         providers_attempted=providers_attempted,
         results=results,
+        warning=warning,
     )

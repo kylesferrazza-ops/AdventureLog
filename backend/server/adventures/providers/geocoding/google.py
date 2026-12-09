@@ -2,6 +2,7 @@ from typing import Dict, List
 
 import requests
 
+from adventures.providers.google_errors import google_error_message
 from core.results import ProviderResult
 
 # Google's Maps Platform terms allow caching only place IDs and coordinates, so Google
@@ -22,8 +23,8 @@ def reverse_geocode(lat: float, lon: float, api_key: str) -> ProviderResult[Dict
         response.raise_for_status()
     except requests.exceptions.Timeout:
         return ProviderResult(error="Request timed out while contacting Google Maps")
-    except requests.exceptions.RequestException:
-        return ProviderResult(error="Google Maps service error")
+    except requests.exceptions.RequestException as exc:
+        return ProviderResult(error=google_error_message(exc))
 
     data = response.json() or {}
     status = data.get("status")
@@ -55,7 +56,7 @@ def search_nearby_place_names(lat: float, lon: float, api_key: str) -> ProviderR
         response = requests.post(NEARBY_URL, headers=headers, json=payload, timeout=(2, 5))
         response.raise_for_status()
         places = (response.json() or {}).get("places", [])
-    except requests.exceptions.RequestException:
-        return ProviderResult(error="Google Maps nearby search error")
+    except requests.exceptions.RequestException as exc:
+        return ProviderResult(error=google_error_message(exc))
 
     return ProviderResult(data=[((place.get("displayName") or {}).get("text")) for place in places])

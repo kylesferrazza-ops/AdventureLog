@@ -60,7 +60,11 @@ class PlaceSearchResponseSerializer(serializers.Serializer):
     provider_used = serializers.CharField(allow_null=True, help_text='The provider whose results were returned.')
     providers_attempted = serializers.ListField(child=serializers.CharField())
     warning = serializers.CharField(
-        required=False, help_text='Present when every provider failed; `results` is then empty.'
+        required=False,
+        help_text=(
+            'Present when every provider failed (`results` is then empty), or when Google failed and '
+            'the results come from OpenStreetMap.'
+        ),
     )
 
 

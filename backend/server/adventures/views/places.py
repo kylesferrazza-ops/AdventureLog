@@ -59,7 +59,8 @@ class PlacesViewSet(viewsets.ViewSet):
         Search for places
 
         Finds places by name or address, or what is at a `lat,lon` point. When every provider
-        fails the answer is still 200, with no results and a `warning`.
+        fails the answer is still 200, with no results and a `warning`. When Google fails and
+        OpenStreetMap answers, its results come with a `warning` naming Google's error.
         """
         query = validated(PlaceSearchQuerySerializer, request.query_params)['q'].strip()
         selection = search_places(query, language=resolve_request_language(request))
@@ -69,8 +70,8 @@ class PlacesViewSet(viewsets.ViewSet):
             'provider_used': selection.provider_used,
             'providers_attempted': selection.providers_attempted,
         }
-        if selection.error:
-            body['warning'] = selection.error
+        if selection.error or selection.warning:
+            body['warning'] = selection.error or selection.warning
         return Response(body)
 
     @extend_schema(

@@ -2,6 +2,7 @@ from typing import Dict, List
 
 import requests
 
+from adventures.providers.google_errors import google_error_message
 from core.results import ProviderResult
 
 # Google's Maps Platform terms allow caching only place IDs and coordinates, so Google
@@ -43,8 +44,8 @@ def search_places(query: str, api_key: str, max_results: int = 20) -> ProviderRe
         response.raise_for_status()
     except requests.exceptions.Timeout:
         return ProviderResult(error="Request timed out while contacting Google Maps")
-    except requests.exceptions.RequestException:
-        return ProviderResult(error="Google Maps service error")
+    except requests.exceptions.RequestException as exc:
+        return ProviderResult(error=google_error_message(exc))
 
     data = response.json() or {}
     return ProviderResult(data=data.get("places", []))
@@ -68,7 +69,7 @@ def fetch_place_details(place_id: str, api_key: str) -> ProviderResult[Dict]:
         response.raise_for_status()
     except requests.exceptions.Timeout:
         return ProviderResult(error="Request timed out while contacting Google Maps")
-    except requests.exceptions.RequestException:
-        return ProviderResult(error="Google Maps service error")
+    except requests.exceptions.RequestException as exc:
+        return ProviderResult(error=google_error_message(exc))
 
     return ProviderResult(data=response.json() or {})
