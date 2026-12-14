@@ -104,8 +104,8 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 		);
 		const stop = events.find((event) => event.id === 'stop-p1')!;
 		expect(stop.extendedProps.isAllDay).toBe(false);
-		expect(stop.start).toBe('2026-11-11T09:00:00.000+09:00');
-		expect(stop.end).toBe('2026-11-11T11:30:00.000+09:00');
+		expect(stop.start).toBe('2026-11-11T09:00:00.000');
+		expect(stop.end).toBe('2026-11-11T11:30:00.000');
 	});
 
 	it('uses the collection timezone when the stop has none', () => {
@@ -119,8 +119,8 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 		);
 		const stop = events.find((event) => event.id === 'stop-p1')!;
 		expect(stop.extendedProps.isAllDay).toBe(false);
-		expect(stop.start).toBe('2026-11-11T19:30:00.000+09:00');
-		expect(stop.end).toBe('2026-11-11T21:30:00.000+09:00');
+		expect(stop.start).toBe('2026-11-11T19:30:00.000');
+		expect(stop.end).toBe('2026-11-11T21:30:00.000');
 	});
 
 	it('ends a stop that runs past midnight on the next day', () => {
@@ -133,8 +133,8 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 			])
 		);
 		const stop = events.find((event) => event.id === 'stop-p1')!;
-		expect(stop.start).toBe('2026-11-11T22:00:00.000+09:00');
-		expect(stop.end).toBe('2026-11-12T01:00:00.000+09:00');
+		expect(stop.start).toBe('2026-11-11T22:00:00.000');
+		expect(stop.end).toBe('2026-11-12T01:00:00.000');
 	});
 
 	it('shows a stop with a start and no end at its start time', () => {
@@ -143,7 +143,7 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 		);
 		const stop = events.find((event) => event.id === 'stop-p1')!;
 		expect(stop.extendedProps.isAllDay).toBe(false);
-		expect(stop.start).toBe('2026-11-11T08:15:00.000+09:00');
+		expect(stop.start).toBe('2026-11-11T08:15:00.000');
 	});
 
 	it('uses the planned time for a timed note on its day', () => {
@@ -157,7 +157,7 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 		);
 		const note = events.find((event) => event.id === 'note-p3')!;
 		expect(note.extendedProps.isAllDay).toBe(false);
-		expect(note.start).toBe('2026-11-10T07:00:00.000+09:00');
+		expect(note.start).toBe('2026-11-10T07:00:00.000');
 	});
 
 	it('does not repeat a stop that already has a visit on that day', () => {
@@ -206,5 +206,84 @@ describe('buildCollectionCalendarEvents: itinerary (#1260)', () => {
 			])
 		);
 		expect(events.some((event) => /^(stop|note)-/.test(event.id))).toBe(false);
+	});
+});
+
+describe('buildCollectionCalendarEvents: trip timezone', () => {
+	// Leaves Los Angeles at 11:00 (PST) on Nov 10 and lands in Tokyo at 16:00 (JST) on Nov 11: 12 hours.
+	const flight = {
+		id: 'f1',
+		name: 'Outbound',
+		type: 'plane',
+		date: '2026-11-10T19:00:00Z',
+		end_date: '2026-11-11T07:00:00Z',
+		start_timezone: 'America/Los_Angeles',
+		end_timezone: 'Asia/Tokyo'
+	};
+	// Two hours at the temple from 10:00 Tokyo time on Nov 12.
+	const visit = {
+		id: 'v-timed',
+		start_date: '2026-11-12T01:00:00Z',
+		end_date: '2026-11-12T03:00:00Z',
+		timezone: 'Asia/Tokyo'
+	};
+	const collection = () =>
+		trip([], {
+			transportations: [flight],
+			locations: [{ id: 'loc-temple', name: 'Kinkaku-ji', category: null, visits: [visit] }]
+		} as unknown as Partial<Collection>);
+	const labels = {
+		eventTimezone: 'Event',
+		localTimezone: 'Local',
+		tripTimezone: 'Trip'
+	};
+	const inMode = (mode: 'trip' | 'local') =>
+		buildCollectionCalendarEvents(collection(), mode, 'America/Los_Angeles', labels, t);
+	// Times are wall-clock times on the calendar's clock; read them all the same way.
+	const wall = (time: string) => Date.parse(`${time.slice(0, 19)}Z`);
+	const hours = (event: { start: string; end: string }) =>
+		(wall(event.end) - wall(event.start)) / 3_600_000;
+
+	it('shows every event on the collection clock', () => {
+		const events = inMode('trip');
+		const journey = events.find((event) => event.id === 'transport-f1')!;
+		const stay = events.find((event) => event.id.includes('v-timed'))!;
+		expect(journey.start).toBe('2026-11-11T04:00:00.000');
+		expect(journey.end).toBe('2026-11-11T16:00:00.000');
+		expect(stay.start).toBe('2026-11-12T10:00:00.000');
+		expect(journey.extendedProps.timezoneLabel).toBe('Trip (Asia/Tokyo)');
+		expect(journey.extendedProps.timezoneMode).toBe('trip');
+	});
+
+	it('keeps a flight at its real length', () => {
+		expect(hours(inMode('trip').find((event) => event.id === 'transport-f1')!)).toBe(12);
+	});
+
+	it('moves a flight by as much as everything else when switching clocks', () => {
+		const shift = (id: string) => {
+			const pick = (mode: 'trip' | 'local') =>
+				inMode(mode).find((event) => event.id.includes(id))!.start;
+			return (wall(pick('trip')) - wall(pick('local'))) / 3_600_000;
+		};
+		expect(shift('transport-f1')).toBe(shift('v-timed'));
+	});
+
+	it('still names the local time where a flight leaves and lands', () => {
+		const journey = inMode('trip').find((event) => event.id === 'transport-f1')!;
+		expect(journey.extendedProps.formattedStart).toContain('(11:00 AM PST)');
+		expect(journey.extendedProps.formattedEnd).not.toContain('(');
+	});
+
+	it('falls back to the viewer clock for a collection without a timezone', () => {
+		const events = buildCollectionCalendarEvents(
+			{ ...collection(), timezone: null } as unknown as Collection,
+			'trip',
+			'America/Los_Angeles',
+			labels,
+			t
+		);
+		expect(events.find((event) => event.id === 'transport-f1')!.start).toBe(
+			'2026-11-10T11:00:00.000'
+		);
 	});
 });

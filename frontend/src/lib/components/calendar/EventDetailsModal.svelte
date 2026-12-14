@@ -6,13 +6,13 @@
 	import OpenInNew from '~icons/mdi/open-in-new';
 	import FolderIcon from '~icons/mdi/folder';
 	import { renderMarkdown } from '#lib/markdown.js';
-	import type { CalendarDisplayEvent } from '#lib/calendar/types.js';
+	import type { CalendarDisplayEvent, CalendarTimezoneMode } from '#lib/calendar/types.js';
 
 	interface Props {
 		show?: boolean;
 		event?: CalendarDisplayEvent | null;
 		onClose: () => void;
-		timezoneMode?: 'event' | 'local';
+		timezoneMode?: CalendarTimezoneMode;
 		userTimezone?: string;
 	}
 

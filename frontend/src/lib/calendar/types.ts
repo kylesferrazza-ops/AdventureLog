@@ -9,7 +9,11 @@ export type CalendarEventType =
 	| 'activity'
 	| 'location';
 
-export type CalendarTimezoneMode = 'event' | 'local';
+/**
+ * Which clock the calendar shows: each event's own (`event`), the viewer's (`local`), or the
+ * collection's (`trip`, collection calendar only).
+ */
+export type CalendarTimezoneMode = 'event' | 'local' | 'trip';
 
 export type CalendarApiEvent = {
 	id: string;
