@@ -132,9 +132,11 @@ export function buildEventTimes({
 	const startConverted = startDateTime.setZone(targetTimezone);
 	const endConverted = endDateTime.setZone(targetTimezone);
 
+	// Without an offset: the calendar would move a time that has one into the browser's timezone.
+	const wallClock = { includeOffset: false } as const;
 	return {
-		start: startConverted.toISO() || start,
-		end: endConverted.toISO() || end || start,
+		start: startConverted.toISO(wallClock) || start,
+		end: endConverted.toISO(wallClock) || end || start,
 		formattedStart: startConverted.toFormat('ccc, LLL d • t ZZZZ'),
 		formattedEnd: endConverted.toFormat('ccc, LLL d • t ZZZZ'),
 		timezoneUsed: targetTimezone,
@@ -144,6 +146,23 @@ export function buildEventTimes({
 				: `${timezoneLabelEvent} (${eventTimezone})`,
 		isAllDay: false
 	};
+}
+
+/**
+ * A journey's time as shown, plus the local time where it departs or arrives when the calendar
+ * shows another clock: a flight on the trip's clock still says when it leaves home.
+ */
+function withLocalTime(
+	formatted: string,
+	moment: string,
+	zone: string | null | undefined,
+	times: { isAllDay: boolean; timezoneUsed: string }
+): string {
+	if (times.isAllDay || !zone || zone === times.timezoneUsed) return formatted;
+	const local = DateTime.fromISO(moment, { zone });
+	const shown = DateTime.fromISO(moment, { zone: times.timezoneUsed });
+	if (!local.isValid || local.offset === shown.offset) return formatted;
+	return `${formatted} (${local.toFormat('t ZZZZ')})`;
 }
 
 export function apiEventToDisplayEvent(
@@ -293,6 +312,30 @@ export function buildCollectionCalendarEvents(
 	collection: Collection,
 	mode: CalendarTimezoneMode,
 	userTimezone: string,
+	labels: { eventTimezone: string; localTimezone: string; tripTimezone?: string },
+	translate: (key: string) => string,
+	dateFormat?: DateFormatPreference
+): CalendarDisplayEvent[] {
+	if (mode !== 'trip') {
+		return collectionEvents(collection, mode, userTimezone, labels, translate, dateFormat);
+	}
+	// The trip's clock works like the viewer's, with the collection's timezone in its place, so every
+	// event keeps its real length and order, and a flight moves with everything else.
+	const tripTimezone = collection.timezone || userTimezone;
+	return collectionEvents(
+		collection,
+		'local',
+		tripTimezone,
+		{ ...labels, localTimezone: labels.tripTimezone || labels.localTimezone },
+		translate,
+		dateFormat
+	).map((event) => ({ ...event, extendedProps: { ...event.extendedProps, timezoneMode: 'trip' } }));
+}
+
+function collectionEvents(
+	collection: Collection,
+	mode: CalendarTimezoneMode,
+	userTimezone: string,
 	labels: { eventTimezone: string; localTimezone: string },
 	translate: (key: string) => string,
 	dateFormat?: DateFormatPreference
@@ -384,8 +427,18 @@ export function buildCollectionCalendarEvents(
 				timezoneLabel: times.timezoneLabel,
 				timezoneMode: mode,
 				isAllDay: times.isAllDay,
-				formattedStart: times.formattedStart,
-				formattedEnd: times.formattedEnd,
+				formattedStart: withLocalTime(
+					times.formattedStart,
+					transportation.date,
+					transportation.start_timezone,
+					times
+				),
+				formattedEnd: withLocalTime(
+					times.formattedEnd,
+					transportation.end_date || transportation.date,
+					transportation.end_timezone || transportation.start_timezone,
+					times
+				),
 				location: route || transportation.description || '',
 				description: transportation.description || '',
 				route,

@@ -2365,6 +2365,7 @@
 		"times_shown_in": "Times shown in",
 		"event_timezone": "Event timezone",
 		"local_timezone": "My timezone",
+		"trip_timezone": "Trip timezone",
 		"event_timezone_desc": "Event timezone uses the location or item timezone when available. My timezone uses",
 		"trip_costs": "Trip Costs",
 		"currency": "Currency",

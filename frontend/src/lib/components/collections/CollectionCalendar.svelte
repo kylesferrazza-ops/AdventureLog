@@ -17,13 +17,18 @@
 	let { collection, dateFormat }: Props = $props();
 
 	const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	let timezoneMode = $state<CalendarTimezoneMode>('event');
+	let chosenMode = $state<CalendarTimezoneMode | null>(null);
+	// A collection's timezone defaults to UTC; then it is most likely unset, so start on the viewer's clock.
+	const timezoneMode = $derived<CalendarTimezoneMode>(
+		chosenMode ?? (collection.timezone && collection.timezone !== 'UTC' ? 'trip' : 'local')
+	);
 	let selectedEvent = $state<CalendarDisplayEvent | null>(null);
 	let showEvent = $state(false);
 
 	const labels = $derived({
 		eventTimezone: $t('collections.event_timezone'),
-		localTimezone: $t('collections.local_timezone')
+		localTimezone: $t('collections.local_timezone'),
+		tripTimezone: $t('collections.trip_timezone')
 	});
 	const events = $derived(
 		buildCollectionCalendarEvents(
@@ -80,16 +85,17 @@
 					<button
 						type="button"
 						class="btn join-item btn-xs sm:btn-sm"
-						class:btn-active={timezoneMode === 'event'}
-						onclick={() => (timezoneMode = 'event')}
+						class:btn-active={timezoneMode === 'trip'}
+						title={collection.timezone}
+						onclick={() => (chosenMode = 'trip')}
 					>
-						{$t('collections.event_timezone')}
+						{$t('collections.trip_timezone')}
 					</button>
 					<button
 						type="button"
 						class="btn join-item btn-xs sm:btn-sm"
 						class:btn-active={timezoneMode === 'local'}
-						onclick={() => (timezoneMode = 'local')}
+						onclick={() => (chosenMode = 'local')}
 					>
 						{$t('collections.local_timezone')}
 					</button>
